@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>🚀 NJ-Studio Discord</title>
+  <link rel="manifest" href="manifest.json" />
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <script src="https://unpkg.com/fflate@0.7.4/umd/index.js"></script>
+  <style>
+    body { margin: 0; padding: 0; font-family: Arial, sans-serif; transition: background 0.3s, color 0.3s; }
+    body.dark-mode { background-color: #121212; color: white; }
+    body.light-mode { background-color: #f5f5f5; color: #222; }
+    .container { padding: 20px; max-width: 600px; margin: auto; }
+    .card { border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+    .dark-mode .card { background: #1e1e1e; box-shadow: 0 0 10px rgba(0,0,0,0.5); }
+    .light-mode .card { background: #fff; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+    input, textarea, button { width: 100%; margin-top: 10px; padding: 12px; border: none; border-radius: 8px; box-sizing: border-box; font-size: 16px; }
+    .dark-mode input, .dark-mode textarea { background: #2c2c2c; color: white; }
+    .light-mode input, .light-mode textarea { background: #eee; color: #111; }
+    button { background: skyblue; color: white; font-weight: bold; cursor: pointer; }
+    button:hover { background: black; }
+    #progressContainer { display: none; height: 24px; background: #333; border-radius: 8px; margin-top: 10px; overflow: hidden; }
+    #progressBar { height: 100%; width: 0%; background: #4caf50; color: white; text-align: center; line-height: 24px; font-weight: bold; }
+    #loginScreen { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; display: flex; justify-content: center; align-items: center; z-index: 9999; }
+    .dark-mode #loginScreen { background: #121212; }
+    .light-mode #loginScreen { background: #fff; }
+    #loginBox { background: #1e1e1e; padding: 30px; border-radius: 12px; box-shadow: 0 0 20px rgba(0,0,0,0.8); text-align: center; max-width: 300px; width: 90%; color: white; }
+    #cameraModal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: black; display: none; z-index: 9998; flex-direction: column; align-items: center; justify-content: center; }
+    video { width: 100%; max-height: 90vh; object-fit: contain; }
+    #statusMsg { text-align: center; margin-top: 10px; color: #4caf50; }
+    .popup { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); padding: 10px 20px; border-radius: 12px; box-shadow: 0 0 10px black; opacity: 0; transition: opacity 0.4s; z-index: 9999; }
+    .dark-mode .popup { background: #1e1e1e; color: #4caf50; }
+    .light-mode .popup { background: #fff; color: #4caf50; }
+    .popup.show { opacity: 1; }
+    .file-preview { margin-top: 10px; }
+    .file-item { display: flex; justify-content: space-between; padding: 8px; border-bottom: 1px solid #444; }
+    
+    /* New Note Styles */
+    .note-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    
+    .note-options {
+      display: flex;
+      gap: 8px;
+    }
+    
+    .note-type-btn {
+      padding: 6px 10px;
+      border-radius: 16px;
+      font-size: 12px;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    
+    .note-reminder { background: #ffecb3; color: #5d4037; }
+    .note-important { background: #ffcdd2; color: #b71c1c; }
+    .note-info { background: #bbdefb; color: #0d47a1; }
+    .note-personal { background: #d1c4e9; color: #4a148c; }
+    
+    .note-type-btn.active {
+      transform: scale(1.05);
+      box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    }
+    
+    .note-editor {
+      border-radius: 12px;
+      padding: 15px;
+      transition: all 0.3s;
+      min-height: 120px;
+      outline: none;
+    }
+    
+    .note-editor[placeholder]:empty:before {
+      content: attr(placeholder);
+      color: #888;
+    }
+    
+    .note-reminder-editor { 
+      background: #fff8e1; 
+      border-left: 4px solid #ffc107;
+    }
+    
+    .note-important-editor { 
+      background: #ffebee; 
+      border-left: 4px solid #f44336;
+    }
+    
+    .note-info-editor { 
+      background: #e3f2fd; 
+      border-left: 4px solid #2196f3;
+    }
+    
+    .note-personal-editor { 
+      background: #ede7f6; 
+      border-left: 4px solid #7e57c2;
+    }
+    
+    .dark-mode .note-reminder-editor {
+      background: #332900;
+      border-left: 4px solid #ffc107;
+    }
+    
+    .dark-mode .note-important-editor {
+      background: #330000;
+      border-left: 4px solid #f44336;
+    }
+    
+    .dark-mode .note-info-editor {
+      background: #001a33;
+      border-left: 4px solid #2196f3;
+    }
+    
+    .dark-mode .note-personal-editor {
+      background: #1a0033;
+      border-left: 4px solid #7e57c2;
+    }
+    
+    .note-footer {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 10px;
+      font-size: 12px;
+    }
+    
+    .note-tag-input {
+      width: 70%;
+      padding: 6px 10px;
+      border-radius: 12px;
+      border: none;
+    }
+    
+    .dark-mode .note-tag-input {
+      background: #333;
+      color: white;
+    }
+    
+    .light-mode .note-type-btn {
+      opacity: 0.9;
+    }
+    
+    .light-mode .note-editor {
+      color: #333;
+    }
+  </style>
+</head>
+<body class="dark-mode">
+  <div id="loginScreen">
+    <div id="loginBox">
+      <h2>🔐 Enter PIN</h2>
+      <input type="password" id="pinInput" placeholder="PIN">
+      <button onclick="checkPIN()">Unlock</button>
+      <p id="loginStatus"></p>
+    </div>
+  </div>
+
+  <div style="text-align: center; padding: 10px;">
+    <span id="connectionStatus">🔄 Checking webhook status...</span>
+    <button style="margin-left: 10px;" onclick="checkBotStatus()">🔁 Refresh</button>
+  </div>
+
+  <div class="container">
+    <div style="text-align: right; margin-bottom: 10px;">
+      <button id="themeToggle" onclick="toggleTheme()">☀️ Light Mode</button>
+    </div>
+
+    <div class="card">
+      <div class="note-header">
+        <h2>📝 Custom Note</h2>
+        <div class="note-options">
+          <button class="note-type-btn note-reminder active" onclick="setNoteType('reminder')">Reminder</button>
+          <button class="note-type-btn note-important" onclick="setNoteType('important')">Important</button>
+          <button class="note-type-btn note-info" onclick="setNoteType('info')">Info</button>
+          <button class="note-type-btn note-personal" onclick="setNoteType('personal')">Personal</button>
+        </div>
+      </div>
+      
+      <div id="noteEditor" class="note-editor note-reminder-editor" contenteditable="true" placeholder="Type your note here..."></div>
+      
+      <div class="note-footer">
+        <input type="text" class="note-tag-input" id="noteTags" placeholder="Add tags (comma separated)">
+        <button onclick="previewNote()">Preview</button>
+      </div>
+      
+      <button onclick="sendNote()" style="margin-top: 15px;">Send Note</button>
+    </div>
+
+    <div class="card" ondrop="handleDrop(event)" ondragover="event.preventDefault()">
+      <h2>📁 Send Files</h2>
+      <input type="file" id="fileInput" multiple>
+      <div class="file-preview" id="filePreview"></div>
+      <label><input type="checkbox" id="compressCheckbox" checked> 📦 Compress before sending (.zip)</label>
+      <label><input type="checkbox" id="splitCheckbox" checked> ✂️ Split large files (>8MB)</label>
+      <button id="fileSendBtn" onclick="sendFiles()">Send Files</button>
+      <div id="progressContainer"><div id="progressBar">0%</div></div>
+    </div>
+
+    <div class="card">
+      <h2>📸 Capture & Send Photo</h2>
+      <button onclick="openCamera()">Open Camera</button>
+    </div>
+
+    <p id="statusMsg"></p>
+  </div>
+
+  <div id="cameraModal">
+    <video id="video" autoplay playsinline muted></video>
+    <button onclick="toggleCameraFacing()">🔄 Flip Camera</button>
+    <button style="margin: 15px; padding: 10px 20px;" onclick="captureAndSend()">📤 Capture & Send</button>
+    <button onclick="closeCamera()">❌ Close</button>
+  </div>
+
+  <div id="popup" class="popup">✅ Sent successfully!</div>
+
+  <script>
+    // Configuration
+    const DISCORD_WEBHOOK = 'https://discord.com/api/webhooks/1404017107515084850/40YJz3WOAxOVM1N8J91HJ78Qd5sWhi7m2ybOTLvN4mUvoSM881y-48A6jxXL4QSRED78'; // Replace with your webhook
+    const CORRECT_PIN = 'Mann'; // Replace with your PIN
+    const DISCORD_FILE_LIMIT = 8 * 1024 * 1024; // 8MB (Discord free tier limit)
+    const SAFE_CHUNK_SIZE = DISCORD_FILE_LIMIT * 0.95; // 7.6MB (safe margin)
+
+    // DOM Elements
+    const pinInput = document.getElementById('pinInput');
+    const fileInput = document.getElementById('fileInput');
+    const filePreview = document.getElementById('filePreview');
+    const progressBar = document.getElementById('progressBar');
+    const progressContainer = document.getElementById('progressContainer');
+    const fileSendBtn = document.getElementById('fileSendBtn');
+
+    // Note configuration
+    let currentNoteType = 'reminder';
+    const noteIcons = {
+      reminder: '⏰',
+      important: '❗',
+      info: 'ℹ️',
+      personal: '🔒'
+    };
+    
+    const noteColors = {
+      reminder: '#ffc107',
+      important: '#f44336',
+      info: '#2196f3',
+      personal: '#7e57c2'
+    };
+
+    // Auth Functions
+    function checkPIN() {
+      if (pinInput.value === CORRECT_PIN) {
+        document.getElementById('loginScreen').style.display = 'none';
+        showPopup("🔓 Access granted");
+        checkBotStatus();
+      } else {
+        document.getElementById('loginStatus').textContent = '❌ Incorrect PIN';
+      }
+    }
+
+    // UI Functions
+    function showPopup(message) {
+      const popup = document.getElementById("popup");
+      popup.textContent = message;
+      popup.classList.add("show");
+      setTimeout(() => popup.classList.remove("show"), 3000);
+      confetti();
+    }
+
+    function toggleTheme() {
+      const body = document.body;
+      const isDark = body.classList.contains('dark-mode');
+      body.classList.toggle('dark-mode', !isDark);
+      body.classList.toggle('light-mode', isDark);
+      document.getElementById('themeToggle').textContent = isDark ? '🌙 Dark Mode' : '☀️ Light Mode';
+    }
+
+    // Note Functions
+    function setNoteType(type) {
+      currentNoteType = type;
+      
+      // Update active button
+      document.querySelectorAll('.note-type-btn').forEach(btn => {
+        btn.classList.remove('active');
+      });
+      event.target.classList.add('active');
+      
+      // Update editor style
+      const editor = document.getElementById('noteEditor');
+      editor.className = 'note-editor';
+      editor.classList.add(`note-${type}-editor`);
+    }
+    
+    function previewNote() {
+      const content = document.getElementById('noteEditor').innerText.trim();
+      if (!content) return showPopup("❌ Note is empty");
+      
+      const tags = document.getElementById('noteTags').value;
+      const tagText = tags ? `\n\n**Tags:** ${tags}` : '';
+      
+      const preview = `**${noteIcons[currentNoteType]} ${currentNoteType.toUpperCase()} NOTE**\n` +
+                     `${content}${tagText}\n\n` +
+                     `_*Sent via Secure Sender*_`;
+      
+      showPopup(`PREVIEW:\n\n${preview}`);
+    }
+    
+    function sendNote() {
+      const content = document.getElementById('noteEditor').innerText.trim();
+      if (!content) return showPopup("❌ Note is empty");
+      
+      const tags = document.getElementById('noteTags').value;
+      const tagText = tags ? `\n\n**Tags:** ${tags}` : '';
+      
+      const payload = {
+        content: `**${noteIcons[currentNoteType]} ${currentNoteType.toUpperCase()} NOTE**\n` +
+                 `${content}${tagText}\n\n` +
+                 `_*Sent via Secure Sender*_`,
+        embeds: [{
+          color: parseInt(noteColors[currentNoteType].substring(1), 16),
+          description: content,
+          footer: {
+            text: `Note type: ${currentNoteType}${tags ? ` • Tags: ${tags}` : ''} • Sent via Secure Sender`
+          }
+        }]
+      };
+      
+      fetch(DISCORD_WEBHOOK, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      })
+      .then(res => {
+        if (res.ok) {
+          showPopup(`${noteIcons[currentNoteType]} Note sent!`);
+          document.getElementById('noteEditor').innerHTML = '';
+          document.getElementById('noteTags').value = '';
+        } else {
+          throw new Error('Failed to send');
+        }
+      })
+      .catch(() => showPopup("❌ Failed to send note"));
+    }
+
+    // File Handling
+    function handleDrop(e) {
+      e.preventDefault();
+      fileInput.files = e.dataTransfer.files;
+      updateFilePreview();
+    }
+
+    function updateFilePreview() {
+      filePreview.innerHTML = '';
+      if (!fileInput.files.length) return;
+
+      Array.from(fileInput.files).forEach(file => {
+        const fileItem = document.createElement('div');
+        fileItem.className = 'file-item';
+        fileItem.innerHTML = `
+          <span>${file.name}</span>
+          <span>${formatFileSize(file.size)}</span>
+        `;
+        filePreview.appendChild(fileItem);
+      });
+    }
+
+    function formatFileSize(bytes) {
+      if (bytes < 1024) return bytes + 'B';
+      if (bytes < 1048576) return (bytes / 1024).toFixed(1) + 'KB';
+      return (bytes / 1048576).toFixed(1) + 'MB';
+    }
+
+    // Core Sending Functions
+    async function sendFiles() {
+      const files = fileInput.files;
+      if (!files.length) return showPopup("❌ No files selected");
+
+      const compress = document.getElementById('compressCheckbox').checked;
+      const shouldSplit = document.getElementById('splitCheckbox').checked;
+
+      fileSendBtn.disabled = true;
+      progressContainer.style.display = 'block';
+      updateProgress(0);
+
+      try {
+        if (compress) {
+          await sendCompressedFiles(files, shouldSplit);
+        } else if (shouldSplit) {
+          for (const file of files) {
+            await handleFileSending(file, true);
+          }
+        } else {
+          for (const file of files) {
+            await handleFileSending(file, false);
+          }
+        }
+        showPopup("✅ All files sent!");
+      } catch (error) {
+        showPopup(`❌ Error: ${error.message}`);
+      } finally {
+        fileSendBtn.disabled = false;
+        setTimeout(() => progressContainer.style.display = 'none', 2000);
+      }
+    }
+
+    async function handleFileSending(file, shouldSplit) {
+      if (shouldSplit && file.size > DISCORD_FILE_LIMIT) {
+        await splitAndSendFile(file);
+      } else {
+        await uploadFile(file, file.name);
+      }
+    }
+
+    async function splitAndSendFile(file) {
+      const totalChunks = Math.ceil(file.size / SAFE_CHUNK_SIZE);
+      
+      for (let i = 0; i < totalChunks; i++) {
+        const start = i * SAFE_CHUNK_SIZE;
+        const end = Math.min(file.size, start + SAFE_CHUNK_SIZE);
+        const chunk = file.slice(start, end);
+        
+        const chunkName = `[Part ${i+1}/${totalChunks}] ${file.name}`;
+        await uploadFile(chunk, chunkName);
+        
+        updateProgress(((i + 1) / totalChunks) * 100);
+        await delay(1000); // Rate limit protection
+      }
+    }
+
+    async function sendCompressedFiles(files, shouldSplit) {
+      const zipObj = {};
+      let totalSize = 0;
+      
+      // Read all files into memory
+      await Promise.all(Array.from(files).map(file => {
+        return new Promise(resolve => {
+          const reader = new FileReader();
+          reader.onload = e => {
+            zipObj[file.name] = new Uint8Array(e.target.result);
+            totalSize += file.size;
+            resolve();
+          };
+          reader.readAsArrayBuffer(file);
+        });
+      }));
+
+      // Create zip
+      const zipped = fflate.zipSync(zipObj);
+      const zipBlob = new Blob([zipped], { type: 'application/zip' });
+      const zipName = `archive_${Date.now()}.zip`;
+
+      if (shouldSplit && zipBlob.size > DISCORD_FILE_LIMIT) {
+        await splitAndSendFile(zipBlob, zipName);
+      } else {
+        await uploadFile(zipBlob, zipName);
+      }
+    }
+
+    function uploadFile(file, filename) {
+      return new Promise((resolve, reject) => {
+        const formData = new FormData();
+        formData.append('file', file, filename);
+
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', DISCORD_WEBHOOK);
+
+        xhr.upload.onprogress = e => {
+          if (e.lengthComputable) {
+            const pct = Math.round((e.loaded / e.total) * 100);
+            updateProgress(pct);
+          }
+        };
+
+        xhr.onload = () => {
+          if (xhr.status >= 200 && xhr.status < 300) {
+            resolve();
+          } else {
+            reject(new Error(`Upload failed (Status ${xhr.status})`));
+          }
+        };
+
+        xhr.onerror = () => reject(new Error('Network error'));
+        xhr.send(formData);
+      });
+    }
+
+    // Camera Functions
+    let currentStream = null;
+    let currentFacing = 'user';
+
+    async function openCamera() {
+      try {
+        if (currentStream) {
+          currentStream.getTracks().forEach(track => track.stop());
+        }
+
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: currentFacing },
+          audio: false
+        });
+
+        document.getElementById('video').srcObject = stream;
+        document.getElementById('cameraModal').style.display = 'flex';
+        currentStream = stream;
+      } catch (err) {
+        showPopup(`❌ Camera error: ${err.message}`);
+      }
+    }
+
+    function toggleCameraFacing() {
+      currentFacing = currentFacing === 'user' ? 'environment' : 'user';
+      closeCamera();
+      setTimeout(openCamera, 500);
+    }
+
+    function closeCamera() {
+      if (currentStream) {
+        currentStream.getTracks().forEach(track => track.stop());
+        currentStream = null;
+      }
+      document.getElementById('cameraModal').style.display = 'none';
+    }
+
+    function captureAndSend() {
+      const video = document.getElementById('video');
+      const canvas = document.createElement('canvas');
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      canvas.getContext('2d').drawImage(video, 0, 0);
+
+      canvas.toBlob(blob => {
+        const fd = new FormData();
+        fd.append('file', blob, `photo_${Date.now()}.jpg`);
+        
+        fetch(DISCORD_WEBHOOK, { method: 'POST', body: fd })
+          .then(res => res.ok ? showPopup("📸 Photo sent!") : Promise.reject())
+          .catch(() => showPopup("❌ Failed to send photo"));
+        
+        closeCamera();
+      }, 'image/jpeg', 0.85);
+    }
+
+    // Helper Functions
+    function updateProgress(pct) {
+      progressBar.style.width = `${pct}%`;
+      progressBar.textContent = `${Math.round(pct)}%`;
+    }
+
+    function delay(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    function checkBotStatus() {
+      const statusEl = document.getElementById('connectionStatus');
+      statusEl.textContent = '🔄 Checking...';
+      
+      fetch(DISCORD_WEBHOOK, { method: 'GET' })
+        .then(res => {
+          statusEl.textContent = res.ok 
+            ? '🟢 Webhook is Online' 
+            : `🔴 Webhook Error (Status ${res.status})`;
+          statusEl.style.color = res.ok ? '#4caf50' : 'red';
+        })
+        .catch(() => {
+          statusEl.textContent = '🔴 Network Error';
+          statusEl.style.color = 'red';
+        });
+    }
+
+    // Event Listeners
+    fileInput.addEventListener('change', updateFilePreview);
+    document.addEventListener('DOMContentLoaded', () => {
+      checkBotStatus();
+      setInterval(checkBotStatus, 30000); // Check every 30 seconds
+    });
+  </script>
+</body>
+</html> what else we can add as feature what else we can improve and add feature
